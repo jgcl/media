@@ -1,0 +1,175 @@
+name: media
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    container_name: jellyfin
+    user: "1000:1000"
+    environment:
+      JELLYFIN_PublishedServerUrl: https://jellyfin.joaogabriel.org
+    volumes:
+      - type: bind
+        source: ./jellyfin/config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./jellyfin/cache
+        target: /cache
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /media
+        bind:
+          create_host_path: false
+        read_only: true
+    networks:
+      media-automation: {}
+      jellyfin-proxy:
+        aliases: [jellyfin-origin]
+    restart: unless-stopped
+    logging: *logging
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628
+    container_name: prowlarr
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Sao_Paulo
+    volumes:
+      - type: bind
+        source: ./prowlarr/config
+        target: /config
+        bind:
+          create_host_path: false
+    ports:
+      - "${MEDIA_UI_BIND_IP:-192.168.31.147}:9696:9696/tcp"
+    networks: [media-automation]
+    restart: unless-stopped
+    logging: *logging
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent@sha256:d8a89f6696f87d5c8490cdea6c18ce997841dd86444920c17989eb4faddd345a
+    container_name: qbittorrent
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Sao_Paulo
+      WEBUI_PORT: "8082"
+    volumes:
+      - type: bind
+        source: ./qbittorrent/config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/downloads
+        target: /media/downloads
+        bind:
+          create_host_path: false
+    ports:
+      - "${MEDIA_UI_BIND_IP:-192.168.31.147}:8082:8082/tcp"
+    networks: [media-automation]
+    restart: unless-stopped
+    logging: *logging
+
+  radarr:
+    image: lscr.io/linuxserver/radarr@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
+    container_name: radarr
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Sao_Paulo
+    volumes:
+      - type: bind
+        source: ./radarr/config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /media
+        bind:
+          create_host_path: false
+    ports:
+      - "${MEDIA_UI_BIND_IP:-192.168.31.147}:7878:7878/tcp"
+    networks: [media-automation]
+    restart: unless-stopped
+    logging: *logging
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+    container_name: seerr
+    init: true
+    user: "1000:1000"
+    environment:
+      TZ: America/Sao_Paulo
+    volumes:
+      - type: bind
+        source: ./seerr/config
+        target: /app/config
+        bind:
+          create_host_path: false
+    ports:
+      - "${MEDIA_UI_BIND_IP:-192.168.31.147}:5055:5055/tcp"
+    networks: [media-automation]
+    healthcheck:
+      test: [CMD, wget, --no-verbose, --tries=1, --spider, http://127.0.0.1:5055/api/v1/status]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    logging: *logging
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535
+    container_name: sonarr
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Sao_Paulo
+    volumes:
+      - type: bind
+        source: ./sonarr/config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /media
+        bind:
+          create_host_path: false
+    ports:
+      - "${MEDIA_UI_BIND_IP:-192.168.31.147}:8989:8989/tcp"
+    networks: [media-automation]
+    restart: unless-stopped
+    logging: *logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    container_name: media-cloudflared
+    user: "1000:1000"
+    command: [tunnel, --no-autoupdate, run, --token-file, /run/secrets/cloudflared_token]
+    secrets: [cloudflared_token]
+    networks: [media-automation, jellyfin-proxy]
+    restart: unless-stopped
+    logging: *logging
+
+secrets:
+  cloudflared_token:
+    file: ./.cloudflared-token
+
+networks:
+  media-automation:
+    external: true
+  jellyfin-proxy:
+    external: true
