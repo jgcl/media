@@ -4,7 +4,7 @@ O Compose em `/Projects/media` roda Jellyfin, Prowlarr, qBittorrent, Radarr, See
 
 | Aplicação | Endereço | Origem no túnel | Acesso externo |
 | --- | --- | --- | --- |
-| Jellyfin | <https://jellyfin.joaogabriel.org/> | `http://jellyfin-origin:8096` | Login do Jellyfin |
+| Jellyfin | <https://jellyfin.joaogabriel.org/> | `http://jellyfin-origin:8096` | Cloudflare Access e login do Jellyfin |
 | Prowlarr | <https://prowlarr.joaogabriel.org/> | `http://prowlarr:9696` | Cloudflare Access |
 | qBittorrent | <https://qbittorrent.joaogabriel.org/> | `http://qbittorrent:8082` | Cloudflare Access |
 | Radarr | <https://radarr.joaogabriel.org/> | `http://radarr:7878` | Cloudflare Access |
