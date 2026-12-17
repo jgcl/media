@@ -9,7 +9,7 @@ O Compose em `/Projects/media` roda Bazarr, Jellyfin, Prowlarr, qBittorrent, Rad
 | Prowlarr | <https://prowlarr.joaogabriel.org/> | `http://prowlarr:9696` | Cloudflare Access |
 | qBittorrent | <https://qbittorrent.joaogabriel.org/> | `http://qbittorrent:8082` | Cloudflare Access |
 | Radarr | <https://radarr.joaogabriel.org/> | `http://radarr:7878` | Cloudflare Access |
-| Seerr | <https://seerr.joaogabriel.org/> | `http://seerr:5055` | Cloudflare Access |
+| Seerr | <https://seerr.joaogabriel.org/> | `http://seerr:5055` | Login do Seerr |
 | Sonarr | <https://sonarr.joaogabriel.org/> | `http://sonarr:8989` | Cloudflare Access |
 
 Os sete CNAMEs com proxy apontam para o mesmo `<tunnel-id>.cfargotunnel.com`. No túnel, cadastre as sete origens e termine a lista de regras com `http_status:404`. O Caddy e as regras DNS da LAN ficam em [rede-doméstica](https://github.com/jgcl/claude_code/tree/main/deploy/rede-domestica).
