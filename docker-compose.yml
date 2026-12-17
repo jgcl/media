@@ -7,6 +7,33 @@ x-logging: &logging
     max-file: "3"
 
 services:
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:v1.6.3-ls377@sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
+    container_name: bazarr
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Sao_Paulo
+    volumes:
+      - type: bind
+        source: ./bazarr/config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/filmes
+        target: /media/filmes
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/series
+        target: /media/series
+        bind:
+          create_host_path: false
+    networks: [media-automation]
+    restart: unless-stopped
+    logging: *logging
+
   jellyfin:
     image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
     container_name: jellyfin
@@ -131,7 +158,7 @@ services:
     logging: *logging
 
   sonarr:
-    image: lscr.io/linuxserver/sonarr@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535
+    image: lscr.io/linuxserver/sonarr@sha256:32d24133f896eff0e9ef425f61fb0bed87ce4868b8f64fa884b7f002e13e3d2a
     container_name: sonarr
     environment:
       PUID: "1000"

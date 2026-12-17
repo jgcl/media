@@ -1,9 +1,10 @@
 # Mídia no MiniPC
 
-O Compose em `/Projects/media` roda Jellyfin, Prowlarr, qBittorrent, Radarr, Seerr, Sonarr e o conector `media-cloudflared`. O AdGuard e o Caddy atendem os mesmos domínios pela LAN. Fora da LAN, o túnel remoto `media` publica as seis aplicações.
+O Compose em `/Projects/media` roda Bazarr, Jellyfin, Prowlarr, qBittorrent, Radarr, Seerr, Sonarr e o conector `media-cloudflared`. O AdGuard e o Caddy atendem os mesmos domínios pela LAN. Fora da LAN, o túnel remoto `media` publica as sete aplicações.
 
 | Aplicação | Endereço | Origem no túnel | Acesso externo |
 | --- | --- | --- | --- |
+| Bazarr | <https://bazarr.joaogabriel.org/login> | `http://bazarr:6767` | Cloudflare Access e login do Bazarr |
 | Jellyfin | <https://jellyfin.joaogabriel.org/> | `http://jellyfin-origin:8096` | Cloudflare Access e login do Jellyfin |
 | Prowlarr | <https://prowlarr.joaogabriel.org/> | `http://prowlarr:9696` | Cloudflare Access |
 | qBittorrent | <https://qbittorrent.joaogabriel.org/> | `http://qbittorrent:8082` | Cloudflare Access |
@@ -11,7 +12,7 @@ O Compose em `/Projects/media` roda Jellyfin, Prowlarr, qBittorrent, Radarr, See
 | Seerr | <https://seerr.joaogabriel.org/> | `http://seerr:5055` | Cloudflare Access |
 | Sonarr | <https://sonarr.joaogabriel.org/> | `http://sonarr:8989` | Cloudflare Access |
 
-Os seis CNAMEs com proxy apontam para o mesmo `<tunnel-id>.cfargotunnel.com`. No túnel, cadastre as seis origens e termine a lista de regras com `http_status:404`. O Caddy e as regras DNS da LAN ficam em [rede-doméstica](https://github.com/jgcl/claude_code/tree/main/deploy/rede-domestica).
+Os sete CNAMEs com proxy apontam para o mesmo `<tunnel-id>.cfargotunnel.com`. No túnel, cadastre as sete origens e termine a lista de regras com `http_status:404`. O Caddy e as regras DNS da LAN ficam em [rede-doméstica](https://github.com/jgcl/claude_code/tree/main/deploy/rede-domestica).
 
 ## Operação
 
@@ -20,8 +21,8 @@ Rode os comandos em `/Projects/media` no MiniPC. Em uma instalação nova, crie 
 ```sh
 docker network inspect media-automation >/dev/null 2>&1 || docker network create media-automation
 docker network inspect jellyfin-proxy >/dev/null 2>&1 || docker network create jellyfin-proxy
-mkdir -p {jellyfin,prowlarr,qbittorrent,radarr,seerr,sonarr}/config jellyfin/cache data/{downloads,filmes,series}
-docker compose up -d --wait jellyfin prowlarr qbittorrent radarr seerr sonarr
+mkdir -p {bazarr,jellyfin,prowlarr,qbittorrent,radarr,seerr,sonarr}/config jellyfin/cache data/{downloads,filmes,series}
+docker compose up -d --wait bazarr jellyfin prowlarr qbittorrent radarr seerr sonarr
 ```
 
 Configure a autenticação dos aplicativos e as regras do Cloudflare Access antes de publicar os domínios. No Jellyfin, mantenha a sub-rede de `jellyfin-proxy` em **Proxies conhecidos**. Guarde o token de execução do túnel em `.cloudflared-token`, na raiz do projeto, com permissão `0600`.
@@ -30,6 +31,12 @@ Configure a autenticação dos aplicativos e as regras do Cloudflare Access ante
 docker compose up -d --wait
 docker compose ps
 ```
+
+## Legendas
+
+O Bazarr usa `sonarr:8989` e `radarr:7878` na rede `media-automation`. As bibliotecas são montadas nos mesmos caminhos dos aplicativos, `/media/series` e `/media/filmes`. Assim, o Bazarr salva as legendas em UTF-8 ao lado do vídeo para reprodução no Jellyfin.
+
+O perfil **Português (Brasil)** é o padrão para filmes e séries. Ele busca legendas completas em PT-BR, considera faixas de texto já embutidas e pode ajustar o sincronismo pelo áudio. Use o usuário `gabriel` no Bazarr. Fora da LAN, o Cloudflare Access aplica a mesma política do Sonarr antes do login do Bazarr. A configuração e as chaves das integrações ficam em `bazarr/config/`, que é ignorado pelo Git.
 
 ## Dados
 
