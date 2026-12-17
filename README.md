@@ -7,7 +7,7 @@ O Compose em `/Projects/media` roda Bazarr, Jellyfin, Prowlarr, qBittorrent, Rad
 | Bazarr | <https://bazarr.joaogabriel.org/login> | `http://bazarr:6767` | Cloudflare Access e login do Bazarr |
 | Jellyfin | <https://jellyfin.joaogabriel.org/> | `http://jellyfin-origin:8096` | Cloudflare Access e login do Jellyfin |
 | Prowlarr | <https://prowlarr.joaogabriel.org/> | `http://prowlarr:9696` | Cloudflare Access |
-| qBittorrent | <https://qbittorrent.joaogabriel.org/> | `http://qbittorrent:8082` | Cloudflare Access |
+| qBittorrent | <https://qbittorrent.joaogabriel.org/> | `http://qbittorrent:8082` | Login do qBittorrent |
 | Radarr | <https://radarr.joaogabriel.org/> | `http://radarr:7878` | Cloudflare Access |
 | Seerr | <https://seerr.joaogabriel.org/> | `http://seerr:5055` | Login do Seerr |
 | Sonarr | <https://sonarr.joaogabriel.org/> | `http://sonarr:8989` | Cloudflare Access |
