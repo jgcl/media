@@ -32,6 +32,51 @@ docker compose up -d --wait
 docker compose ps
 ```
 
+## Proteção de disco do qBittorrent
+
+O timer `media-disk-guard.timer` inicia com o MiniPC e verifica a partição de `data/downloads` a cada 10 segundos após a última execução. Ao ver **78%** ou mais no `df`, o script pausa pela API os torrents incompletos que estão rodando ou na fila, inclusive os que entrarem depois. Torrents completos continuam em seed.
+
+A proteção continua até o uso ficar **abaixo de 75%**. O script registra as próprias pausas em `/var/lib/media-disk-guard/paused.json` para retomá-las depois, inclusive após reiniciar o MiniPC. Pausas anteriores à proteção ficam como estavam. O script não apaga arquivos. A margem até 80% dá tempo para o próximo ciclo. O uso ainda pode subir entre checagens ou por gravações de outros serviços.
+
+### Instalar no MiniPC
+
+Rode em `/Projects/media`, com o qBittorrent já configurado. As unidades usam o endereço direto do qBittorrent na LAN. A credencial fica criptografada com a chave deste MiniPC e fora do Git. Repita o comando de criptografia se mudar o login do qBittorrent.
+
+```sh
+sudo install -d -m 0700 /etc/media-disk-guard
+sudo -v
+python3 -c 'import getpass, json; print(json.dumps({"username": getpass.getpass("Usuário qBittorrent: "), "password": getpass.getpass("Senha qBittorrent: ")}))' | \
+  sudo -n systemd-creds encrypt --with-key=host --name=qbittorrent.json - /etc/media-disk-guard/qbittorrent.cred.new
+sudo mv /etc/media-disk-guard/qbittorrent.cred.new /etc/media-disk-guard/qbittorrent.cred
+sudo install -D -m 0644 ops/disk_guard.py /usr/local/libexec/media-disk-guard.py
+sudo install -m 0644 ops/media-disk-guard.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now media-disk-guard.timer
+```
+
+### Configurar e verificar
+
+Para sobrescrever os padrões, crie `/etc/media-disk-guard/settings` com os valores desejados. Use um caminho no MiniPC para `DISK_PATH` e mantenha `RESUME_BELOW` menor que `PAUSE_AT`. O arquivo é lido a cada execução.
+
+```ini
+DISK_PATH=/Projects/media/data/downloads
+QBITTORRENT_URL=http://192.168.31.147:8082
+PAUSE_AT=78
+RESUME_BELOW=75
+```
+
+Para mudar o intervalo, edite o timer com `sudo systemctl edit media-disk-guard.timer`. Na seção `[Timer]`, inclua `OnUnitInactiveSec=` vazio para limpar a agenda anterior e depois `OnBootSec=20s` e o novo `OnUnitInactiveSec=`. Aplique com `sudo systemctl restart media-disk-guard.timer`.
+
+```sh
+systemctl list-timers media-disk-guard.timer
+journalctl -u media-disk-guard.service -n 30 --no-pager
+python3 -B -m unittest discover -s ops
+sudo systemctl disable --now media-disk-guard.timer  # desativar
+```
+
+Desativar o timer deixa os downloads pausados. Para retomar manualmente pela interface, espere o disco ter espaço disponível.
+
+
 ## Legendas
 
 O Bazarr usa `sonarr:8989` e `radarr:7878` na rede `media-automation`. As bibliotecas são montadas nos mesmos caminhos dos aplicativos, `/media/series` e `/media/filmes`. Assim, o Bazarr salva as legendas em UTF-8 ao lado do vídeo para reprodução no Jellyfin.

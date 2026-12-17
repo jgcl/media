@@ -1,0 +1,17 @@
+[Unit]
+Description=Proteção de disco dos downloads do qBittorrent
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=media-disk-guard
+StateDirectoryMode=0700
+LoadCredentialEncrypted=qbittorrent.json:/etc/media-disk-guard/qbittorrent.cred
+Environment=DISK_PATH=/Projects/media/data/downloads
+Environment=QBITTORRENT_URL=http://192.168.31.147:8082
+Environment=PAUSE_AT=78
+Environment=RESUME_BELOW=75
+EnvironmentFile=-/etc/media-disk-guard/settings
+ExecStart=/usr/bin/python3 /usr/local/libexec/media-disk-guard.py
+TimeoutStartSec=30s

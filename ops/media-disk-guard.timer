@@ -1,0 +1,10 @@
+[Unit]
+Description=Verifica o disco dos downloads do qBittorrent
+
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=10s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
