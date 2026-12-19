@@ -34,7 +34,7 @@ docker compose ps
 
 ## Porta de seed do qBittorrent
 
-O Compose publica a porta TCP/UDP `6881` em `192.168.31.147`. A Vivo encaminha a porta do IP público para a WAN do Redmi, que encaminha para o MiniPC. O Redmi mantém a concessão sem prazo e a Vivo concede 24 horas.
+O Compose configura a porta fixa `51413` por meio de `TORRENTING_PORT` e publica TCP/UDP em `192.168.31.147`. A Vivo encaminha a porta do IP público para a WAN do Redmi, que encaminha para o MiniPC. O Redmi mantém a concessão sem prazo e a Vivo concede 24 horas.
 
 O script `ops/seed_port.py` consulta os dois roteadores e restaura encaminhamentos ausentes. O cron do usuário `gabriel` verifica a cada 15 minutos e após o boot. Às 00h07 e 12h07, o script recria as regras da Vivo para renovar a concessão, pois o firmware recusa a renovação de uma regra existente.
 

@@ -10,7 +10,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape
 
-PORT = 6881
+PORT = 51413
 DESCRIPTION = "qBittorrent MiniPC"
 
 
