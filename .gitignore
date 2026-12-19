@@ -10,3 +10,4 @@
 !/ops/media-disk-guard.service
 !/ops/media-disk-guard.timer
 !/ops/test_disk_guard.py
+!/ops/seed_port.py
