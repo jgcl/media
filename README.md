@@ -37,12 +37,12 @@ docker compose ps
 
 O Autobrr usa a rede `media-automation` e abre em <https://autobrr.home.joaogabriel.org/> pela LAN. A configuração e as credenciais ficam em `autobrr/config/`, fora do Git. A categoria `autobrr` no qBittorrent salva os arquivos em `/media/downloads/autobrr`.
 
-O filtro de TorrentLeech aceita FreeLeech, com tamanho máximo de 3 GB, até cinco downloads no total (EVER). O filtro externo executa `/usr/local/bin/autobrr-space` e exige pelo menos 28 GiB livres, reservando 25 GiB após um download de até 3 GB. A checagem usa a mesma partição dos downloads e a proteção de disco do qBittorrent continua ativa. Os torrents ficam disponíveis para seed.
+O filtro de TorrentLeech aceita FreeLeech, com tamanho máximo de 30 GB e sem limite de quantidade total. O filtro externo executa `/usr/local/bin/autobrr-space` com o argumento `{{.Size}}` (tamanho do release em bytes) e exige espaço suficiente para esse download e uma reserva de 300 GB livres. A checagem usa a mesma partição dos downloads e a proteção de disco do qBittorrent continua ativa. Os torrents ficam disponíveis para seed.
 
 Valide a checagem antes de ativar o filtro:
 
 ```sh
-docker compose exec autobrr /usr/local/bin/autobrr-space
+docker compose exec autobrr /usr/local/bin/autobrr-space 30000000000
 ```
 
 ## Porta de seed do qBittorrent
@@ -64,9 +64,9 @@ O script usa a WAN ativa da Vivo. A Goin precisa de encaminhamento próprio quan
 
 ## Proteção de disco do qBittorrent
 
-O timer `media-disk-guard.timer` inicia com o MiniPC e verifica a partição de `data/downloads` a cada 10 segundos após a última execução. Ao ver **78%** ou mais no `df`, o script pausa pela API os torrents incompletos que estão rodando ou na fila, inclusive os que entrarem depois. Torrents completos continuam em seed.
+O timer `media-disk-guard.timer` inicia com o MiniPC e verifica a partição de `data/downloads` a cada 10 segundos após a última execução. No MiniPC, a proteção usa os limites absolutos definidos em `/etc/media-disk-guard/settings`: ao chegar a **300 GB livres** ou menos, o script pausa pela API os torrents incompletos que estão rodando ou na fila, inclusive os que entrarem depois. Torrents completos continuam em seed.
 
-A proteção continua até o uso ficar **abaixo de 75%**. O script registra as próprias pausas em `/var/lib/media-disk-guard/paused.json` para retomá-las depois, inclusive após reiniciar o MiniPC. Pausas anteriores à proteção ficam como estavam. O script não apaga arquivos. A margem até 80% dá tempo para o próximo ciclo. O uso ainda pode subir entre checagens ou por gravações de outros serviços.
+A proteção continua até haver **mais de 320 GB livres**. O script registra as próprias pausas em `/var/lib/media-disk-guard/paused.json` para retomá-las depois, inclusive após reiniciar o MiniPC. Pausas anteriores à proteção ficam como estavam. O script não apaga arquivos. O uso ainda pode subir entre checagens ou por gravações de outros serviços.
 
 ### Instalar no MiniPC
 
@@ -86,13 +86,13 @@ sudo systemctl enable --now media-disk-guard.timer
 
 ### Configurar e verificar
 
-Para sobrescrever os padrões, crie `/etc/media-disk-guard/settings` com os valores desejados. Use um caminho no MiniPC para `DISK_PATH` e mantenha `RESUME_BELOW` menor que `PAUSE_AT`. O arquivo é lido a cada execução.
+Para sobrescrever os padrões, crie `/etc/media-disk-guard/settings` com os valores desejados. Use um caminho no MiniPC para `DISK_PATH`. Os limites absolutos são expressos em GB decimais e `RESUME_FREE_GB` deve superar `PAUSE_FREE_GB`. Se ambos estiverem ausentes, os limites percentuais `PAUSE_AT` e `RESUME_BELOW` continuam disponíveis. O arquivo é lido a cada execução.
 
 ```ini
 DISK_PATH=/Projects/media/data/downloads
 QBITTORRENT_URL=http://192.168.31.147:8082
-PAUSE_AT=78
-RESUME_BELOW=75
+PAUSE_FREE_GB=300
+RESUME_FREE_GB=320
 ```
 
 Para mudar o intervalo, edite o timer com `sudo systemctl edit media-disk-guard.timer`. Na seção `[Timer]`, inclua `OnUnitInactiveSec=` vazio para limpar a agenda anterior e depois `OnBootSec=20s` e o novo `OnUnitInactiveSec=`. Aplique com `sudo systemctl restart media-disk-guard.timer`.

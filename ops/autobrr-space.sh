@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
-# Reserve 25 GiB after accepting a torrent of up to 3 GB.
+# Preserve 300 GB (decimal) after accepting the announced release.
+size_bytes=${1:-}
+case "$size_bytes" in
+    ''|*[!0-9]*) exit 1 ;;
+esac
+[ "$size_bytes" -gt 0 ]
 available_kib=$(df -Pk /media/downloads | awk 'END {print $4}')
-[ "$available_kib" -ge "$((28 * 1024 * 1024))" ]
+[ "$size_bytes" -le "$((available_kib * 1024 - 300000000000))" ]

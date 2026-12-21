@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, patch
 
-from disk_guard import apply_limits
+from disk_guard import apply_limits, main
 
 
 def torrent(torrent_hash, state, progress=0.5, forced=False, added_on=1):
@@ -50,6 +50,35 @@ class DiskGuardTest(unittest.TestCase):
                 call("torrents/setForceStart", {"hashes": "forced", "value": "true"}),
             ])
             self.assertFalse(state.exists())
+
+    def test_absolute_free_space_threshold_and_resume(self):
+        with TemporaryDirectory() as directory:
+            environment = {
+                "PAUSE_FREE_GB": "300",
+                "RESUME_FREE_GB": "320",
+                "DISK_PATH": "/media/downloads",
+                "STATE_DIRECTORY": directory,
+                "CREDENTIALS_DIRECTORY": directory,
+                "QBITTORRENT_URL": "http://qbittorrent:8082",
+            }
+            state = Path(directory) / "paused.json"
+            with patch.dict("os.environ", environment, clear=True), patch("sys.argv", ["disk_guard"]), \
+                    patch("disk_guard.subprocess.check_output") as df, patch("disk_guard.qbittorrent") as login:
+                api = login.return_value.__enter__.return_value
+                api.side_effect = [json.dumps([torrent("active", "downloading")]), b"",
+                                   json.dumps([torrent("active", "stoppedDL")]), b""]
+                df.return_value = "Used Available\n365000000000 299000000000\n"
+                main()
+                self.assertTrue(state.exists())
+                df.return_value = "Used Available\n343000000000 321000000000\n"
+                main()
+                self.assertFalse(state.exists())
+                api.assert_has_calls([
+                    call("torrents/info"),
+                    call("torrents/stop", {"hashes": "active"}),
+                    call("torrents/info"),
+                    call("torrents/start", {"hashes": "active"}),
+                ])
 
     def test_dry_run_leaves_torrents_and_state_alone(self):
         with TemporaryDirectory() as directory:
