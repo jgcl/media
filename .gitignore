@@ -11,3 +11,4 @@
 !/ops/media-disk-guard.timer
 !/ops/test_disk_guard.py
 !/ops/seed_port.py
+!/ops/autobrr-space.sh

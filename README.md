@@ -1,9 +1,10 @@
 # Mídia no MiniPC
 
-O Compose em `/Projects/media` roda Bazarr, Jellyfin, Prowlarr, qBittorrent, Radarr, Seerr, Sonarr e o conector `media-cloudflared`. O AdGuard e o Caddy atendem os mesmos domínios pela LAN. Fora da LAN, o túnel remoto `media` publica as sete aplicações.
+O Compose em `/Projects/media` roda Autobrr, Bazarr, Jellyfin, Prowlarr, qBittorrent, Radarr, Seerr, Sonarr e o conector `media-cloudflared`. O AdGuard e o Caddy atendem os mesmos domínios pela LAN. O Autobrr é atendido pela LAN; fora da LAN, o túnel remoto `media` publica as outras sete aplicações.
 
 | Aplicação | Endereço | Origem no túnel | Acesso externo |
 | --- | --- | --- | --- |
+| Autobrr | <https://autobrr.home.joaogabriel.org/> | HTTPS local via Caddy | LAN e login do Autobrr |
 | Bazarr | <https://bazarr.joaogabriel.org/login> | `http://bazarr:6767` | Cloudflare Access e login do Bazarr |
 | Jellyfin | <https://jellyfin.joaogabriel.org/> | `http://jellyfin-origin:8096` | Cloudflare Access e login do Jellyfin |
 | Prowlarr | <https://prowlarr.joaogabriel.org/> | `http://prowlarr:9696` | Cloudflare Access |
@@ -21,8 +22,8 @@ Rode os comandos em `/Projects/media` no MiniPC. Em uma instalação nova, crie 
 ```sh
 docker network inspect media-automation >/dev/null 2>&1 || docker network create media-automation
 docker network inspect jellyfin-proxy >/dev/null 2>&1 || docker network create jellyfin-proxy
-mkdir -p {bazarr,jellyfin,prowlarr,qbittorrent,radarr,seerr,sonarr}/config jellyfin/cache data/{downloads,filmes,series}
-docker compose up -d --wait bazarr jellyfin prowlarr qbittorrent radarr seerr sonarr
+mkdir -p {autobrr,bazarr,jellyfin,prowlarr,qbittorrent,radarr,seerr,sonarr}/config jellyfin/cache data/{downloads,filmes,series}
+docker compose up -d --wait autobrr bazarr jellyfin prowlarr qbittorrent radarr seerr sonarr
 ```
 
 Configure a autenticação dos aplicativos e as regras do Cloudflare Access antes de publicar os domínios. No Jellyfin, mantenha a sub-rede de `jellyfin-proxy` em **Proxies conhecidos**. Guarde o token de execução do túnel em `.cloudflared-token`, na raiz do projeto, com permissão `0600`.
@@ -30,6 +31,18 @@ Configure a autenticação dos aplicativos e as regras do Cloudflare Access ante
 ```sh
 docker compose up -d --wait
 docker compose ps
+```
+
+## Autobrr
+
+O Autobrr usa a rede `media-automation` e abre em <https://autobrr.home.joaogabriel.org/> pela LAN. A configuração e as credenciais ficam em `autobrr/config/`, fora do Git. A categoria `autobrr` no qBittorrent salva os arquivos em `/media/downloads/autobrr`.
+
+O filtro de TorrentLeech aceita FreeLeech, com tamanho máximo de 3 GB, até cinco downloads no total (EVER). O filtro externo executa `/usr/local/bin/autobrr-space` e exige pelo menos 28 GiB livres, reservando 25 GiB após um download de até 3 GB. A checagem usa a mesma partição dos downloads e a proteção de disco do qBittorrent continua ativa. Os torrents ficam disponíveis para seed.
+
+Valide a checagem antes de ativar o filtro:
+
+```sh
+docker compose exec autobrr /usr/local/bin/autobrr-space
 ```
 
 ## Porta de seed do qBittorrent

@@ -7,6 +7,35 @@ x-logging: &logging
     max-file: "3"
 
 services:
+  autobrr:
+    image: ghcr.io/autobrr/autobrr:v1.93.0@sha256:c6ef24a1a9d04161e2f27889a7fb2628e4188340bc5d59c0ce122c7081930285
+    container_name: autobrr
+    user: "1000:1000"
+    environment:
+      TZ: America/Sao_Paulo
+      AUTOBRR__HOST: 0.0.0.0
+    volumes:
+      - type: bind
+        source: ./autobrr/config
+        target: /config
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/downloads
+        target: /media/downloads
+        bind:
+          create_host_path: false
+        read_only: true
+      - type: bind
+        source: ./ops/autobrr-space.sh
+        target: /usr/local/bin/autobrr-space
+        bind:
+          create_host_path: false
+        read_only: true
+    networks: [media-automation]
+    restart: unless-stopped
+    logging: *logging
+
   bazarr:
     image: lscr.io/linuxserver/bazarr:v1.6.3-ls377@sha256:eadd15749fabef3d6a8e4c65488bf71ee4df82e16c8bc7a030abedb0078d3fdb
     container_name: bazarr
