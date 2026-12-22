@@ -54,8 +54,8 @@ class DiskGuardTest(unittest.TestCase):
     def test_absolute_free_space_threshold_and_resume(self):
         with TemporaryDirectory() as directory:
             environment = {
-                "PAUSE_FREE_GB": "300",
-                "RESUME_FREE_GB": "320",
+                "PAUSE_FREE_GB": "0.15",
+                "RESUME_FREE_GB": "1",
                 "DISK_PATH": "/media/downloads",
                 "STATE_DIRECTORY": directory,
                 "CREDENTIALS_DIRECTORY": directory,
@@ -67,10 +67,14 @@ class DiskGuardTest(unittest.TestCase):
                 api = login.return_value.__enter__.return_value
                 api.side_effect = [json.dumps([torrent("active", "downloading")]), b"",
                                    json.dumps([torrent("active", "stoppedDL")]), b""]
-                df.return_value = "Used Available\n365000000000 299000000000\n"
+                df.return_value = "Used Available\n500000000000 150000001\n"
+                main()
+                self.assertFalse(state.exists())
+                login.assert_not_called()
+                df.return_value = "Used Available\n500000000000 150000000\n"
                 main()
                 self.assertTrue(state.exists())
-                df.return_value = "Used Available\n343000000000 321000000000\n"
+                df.return_value = "Used Available\n500000000000 1000000001\n"
                 main()
                 self.assertFalse(state.exists())
                 api.assert_has_calls([

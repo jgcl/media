@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager, suppress
+from decimal import Decimal
 from http.cookiejar import CookieJar
 import json
 import os
@@ -121,8 +122,8 @@ def main():
     if pause_free_gb or resume_free_gb:
         if not pause_free_gb or not resume_free_gb:
             parser.error("Configure PAUSE_FREE_GB e RESUME_FREE_GB juntos.")
-        pause_free = int(pause_free_gb) * 10 ** 9
-        resume_free = int(resume_free_gb) * 10 ** 9
+        pause_free = int(Decimal(pause_free_gb) * 10 ** 9)
+        resume_free = int(Decimal(resume_free_gb) * 10 ** 9)
         if not 0 < pause_free < resume_free:
             parser.error("Use 0 < PAUSE_FREE_GB < RESUME_FREE_GB.")
         output = subprocess.check_output(
@@ -132,7 +133,7 @@ def main():
         capacity = usage + available
         pause_at = capacity - pause_free
         resume_below = capacity - resume_free
-        usage_label = f"Espaço livre {available / 10 ** 9:.1f} GB"
+        usage_label = f"Espaço livre {available / 10 ** 9:.3f} GB"
     else:
         pause_at = int(os.environ["PAUSE_AT"])
         resume_below = int(os.environ["RESUME_BELOW"])

@@ -3,8 +3,8 @@ Description=Verifica o disco dos downloads do qBittorrent
 
 [Timer]
 OnBootSec=20s
-OnUnitInactiveSec=10s
-AccuracySec=1s
+OnUnitInactiveSec=1s
+AccuracySec=100ms
 
 [Install]
 WantedBy=timers.target

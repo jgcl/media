@@ -64,9 +64,9 @@ O script usa a WAN ativa da Vivo. A Goin precisa de encaminhamento próprio quan
 
 ## Proteção de disco do qBittorrent
 
-O timer `media-disk-guard.timer` inicia com o MiniPC e verifica a partição de `data/downloads` a cada 10 segundos após a última execução. No MiniPC, a proteção usa os limites absolutos definidos em `/etc/media-disk-guard/settings`: ao chegar a **30 GB livres** ou menos, o script pausa pela API os torrents incompletos que estão rodando ou na fila, inclusive os que entrarem depois. Torrents completos continuam em seed.
+O timer `media-disk-guard.timer` inicia com o MiniPC e verifica a partição de `data/downloads` a cada segundo após a última execução. No MiniPC, a proteção usa os limites absolutos definidos em `/etc/media-disk-guard/settings`: ao chegar a **150 MB livres** ou menos, o script pausa pela API os torrents incompletos que estão rodando ou na fila, inclusive os que entrarem depois. Torrents completos continuam em seed.
 
-A proteção continua até haver **mais de 50 GB livres**. O script registra as próprias pausas em `/var/lib/media-disk-guard/paused.json` para retomá-las depois, inclusive após reiniciar o MiniPC. Pausas anteriores à proteção ficam como estavam. O script não apaga arquivos. O uso ainda pode subir entre checagens ou por gravações de outros serviços.
+A proteção continua até haver **mais de 1 GB livre**. O script registra as próprias pausas em `/var/lib/media-disk-guard/paused.json` para retomá-las depois, inclusive após reiniciar o MiniPC. Pausas anteriores à proteção ficam como estavam. O script não apaga arquivos. O uso ainda pode subir entre checagens ou por gravações de outros serviços.
 
 ### Instalar no MiniPC
 
@@ -86,13 +86,13 @@ sudo systemctl enable --now media-disk-guard.timer
 
 ### Configurar e verificar
 
-Para sobrescrever os padrões, crie `/etc/media-disk-guard/settings` com os valores desejados. Use um caminho no MiniPC para `DISK_PATH`. Os limites absolutos são expressos em GB decimais e `RESUME_FREE_GB` deve superar `PAUSE_FREE_GB`. Se ambos estiverem ausentes, os limites percentuais `PAUSE_AT` e `RESUME_BELOW` continuam disponíveis. O arquivo é lido a cada execução.
+Para sobrescrever os padrões, crie `/etc/media-disk-guard/settings` com os valores desejados. Use um caminho no MiniPC para `DISK_PATH`. Os limites absolutos são expressos em GB decimais e aceitam valores fracionários (0.15 GB = 150 MB) e `RESUME_FREE_GB` deve superar `PAUSE_FREE_GB`. Se ambos estiverem ausentes, os limites percentuais `PAUSE_AT` e `RESUME_BELOW` continuam disponíveis. O arquivo é lido a cada execução.
 
 ```ini
 DISK_PATH=/Projects/media/data/downloads
 QBITTORRENT_URL=http://192.168.31.147:8082
-PAUSE_FREE_GB=30
-RESUME_FREE_GB=50
+PAUSE_FREE_GB=0.15
+RESUME_FREE_GB=1
 ```
 
 Para mudar o intervalo, edite o timer com `sudo systemctl edit media-disk-guard.timer`. Na seção `[Timer]`, inclua `OnUnitInactiveSec=` vazio para limpar a agenda anterior e depois `OnBootSec=20s` e o novo `OnUnitInactiveSec=`. Aplique com `sudo systemctl restart media-disk-guard.timer`.

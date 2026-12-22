@@ -1,6 +1,7 @@
 [Unit]
 Description=Proteção de disco dos downloads do qBittorrent
 After=docker.service network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
